@@ -1550,10 +1550,48 @@ function loadMorePrivate() {
 # Render等云平台通过环境变量 PORT 指定端口
 PORT = int(os.environ.get('PORT', 5000))
 
-# 首次启动时执行爬取
-if not os.path.exists(JOBS_FILE):
+# 导入预嵌入数据
+try:
+    from embedded_data import get_embedded_jobs, get_embedded_schedule, get_embedded_wechat, get_embedded_private
+    HAS_EMBEDDED = True
+except ImportError:
+    HAS_EMBEDDED = False
+
+def ensure_data_exists():
+    """确保数据文件存在，如果爬虫失败则使用预嵌入数据"""
+    if os.path.exists(JOBS_FILE) and os.path.getsize(JOBS_FILE) > 100:
+        return  # 已有数据
+    
+    if not HAS_EMBEDDED:
+        return  # 没有嵌入数据，尝试爬取
+    
+    print('使用预嵌入数据作为初始数据...')
+    jobs = get_embedded_jobs()
+    schedule = get_embedded_schedule()
+    wechat = get_embedded_wechat()
+    private = get_embedded_private()
+    
+    save_jobs(jobs)
+    save_schedule(schedule)
+    
+    import json
+    with open(WECHAT_FILE, 'w', encoding='utf-8') as f:
+        json.dump(wechat, f, ensure_ascii=False, indent=2)
+    with open(PRIVATE_FILE, 'w', encoding='utf-8') as f:
+        json.dump(private, f, ensure_ascii=False, indent=2)
+    
+    log_crawl('系统', 'info', f'已加载预嵌入数据: {len(jobs)}岗位, {len(schedule)}时间节点, {len(wechat)}公众号, {len(private)}私营岗位')
+
+ensure_data_exists()
+
+# 首次启动时执行爬取（如果数据还是空的）
+if not os.path.exists(JOBS_FILE) or os.path.getsize(JOBS_FILE) < 100:
     print('首次启动，执行数据爬取...')
-    run_full_crawl()
+    try:
+        run_full_crawl()
+    except Exception as e:
+        print(f'爬取失败: {e}，使用预嵌入数据')
+        ensure_data_exists()
 
 if __name__ == '__main__':
     print('=' * 50)
