@@ -1104,7 +1104,11 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 async function loadAllData() {
-    await Promise.all([loadJobs(), loadSchedule(), loadLogs(), loadWechat(), loadPrivate()]);
+    try { await loadJobs(); } catch(e) { console.error('Jobs error:', e); }
+    try { await loadSchedule(); } catch(e) { console.error('Schedule error:', e); }
+    try { await loadLogs(); } catch(e) { console.error('Logs error:', e); }
+    try { await loadWechat(); } catch(e) { console.error('Wechat error:', e); }
+    try { await loadPrivate(); } catch(e) { console.error('Private error:', e); }
 }
 
 async function loadJobs() {
@@ -1247,6 +1251,32 @@ function doSearch() {
     renderJobs();
 }
 
+function getExamClass(t) {
+    if (!t) return 'type-other';
+    if (t.includes('D类')) return 'type-d';
+    if (t.includes('A类')) return 'type-a';
+    if (t.includes('B类')) return 'type-b';
+    return 'type-other';
+}
+
+function getAccentClass(t) {
+    if (!t) return 'accent-other';
+    if (t.includes('D类')) return 'accent-d';
+    if (t.includes('A类')) return 'accent-a';
+    if (t.includes('B类')) return 'accent-b';
+    return 'accent-other';
+}
+
+function getExamBg(t) {
+    if (!t) return '#78909c';
+    if (t.includes('D类')) return '#1565c0';
+    if (t.includes('A类')) return '#e65100';
+    if (t.includes('B类')) return '#283593';
+    if (t.includes('C类')) return '#00695c';
+    if (t.includes('E类')) return '#4527a0';
+    return '#455a64';
+}
+
 function renderJobs() {
     const feed = document.getElementById('jobFeed');
     const page = filteredJobs.slice(0, displayCount);
@@ -1294,32 +1324,6 @@ function renderJobs() {
 function loadMoreJobs() {
     displayCount += 20;
     renderJobs();
-}
-
-function getExamClass(t) {
-    if (!t) return 'type-other';
-    if (t.includes('D类')) return 'type-d';
-    if (t.includes('A类')) return 'type-a';
-    if (t.includes('B类')) return 'type-b';
-    return 'type-other';
-}
-
-function getAccentClass(t) {
-    if (!t) return 'accent-other';
-    if (t.includes('D类')) return 'accent-d';
-    if (t.includes('A类')) return 'accent-a';
-    if (t.includes('B类')) return 'accent-b';
-    return 'accent-other';
-}
-
-function getExamBg(t) {
-    if (!t) return '#78909c';
-    if (t.includes('D类')) return '#1565c0';
-    if (t.includes('A类')) return '#e65100';
-    if (t.includes('B类')) return '#283593';
-    if (t.includes('C类')) return '#00695c';
-    if (t.includes('E类')) return '#4527a0';
-    return '#455a64';
 }
 
 function esc(s) {
